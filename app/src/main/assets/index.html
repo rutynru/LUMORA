@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>LUMORA</title>
+<style>
+:root{--bg:#080808;--panel:#15130e;--gold:#f2b92f;--muted:#9a958a;--line:#302718}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f7f3e9;font:15px Arial,sans-serif}
+header{height:62px;padding:17px 18px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #211b11;position:sticky;top:0;background:#090909;z-index:3}
+.logo{color:var(--gold);font-size:23px;font-weight:900;letter-spacing:3px}.gold{color:var(--gold)}
+main{padding:18px 16px 88px}.heading{font-size:23px;font-weight:700;margin:5px 0 16px}
+.sub{color:var(--muted);font-size:13px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.poster{height:148px;border-radius:12px;background:linear-gradient(145deg,#283747,#090909 65%);border:1px solid #342a19;display:flex;align-items:end;padding:9px;font-weight:bold;box-shadow:inset 0 -45px 40px #0009}
+.poster:nth-child(3n+2){background:linear-gradient(145deg,#63402c,#15100c 70%)}.poster:nth-child(3n){background:linear-gradient(145deg,#343b46,#0b0b0b 70%)}
+.cardtitle{font-size:13px;margin-top:6px}.section{margin:24px 0 12px;font-size:17px;font-weight:bold}
+.btn{background:var(--gold);color:#171108;border:0;border-radius:10px;padding:13px 16px;font-weight:bold;width:100%;font-size:15px}
+.outline{background:#17140f;color:var(--gold);border:1px solid #5b431b;border-radius:10px;padding:12px}
+.add{height:148px;border:1px dashed #87621e;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-direction:column;color:var(--gold);font-size:34px}
+input{width:100%;background:#17140f;border:1px solid #514022;border-radius:10px;padding:14px;color:white;font-size:15px;margin:9px 0}
+nav{position:fixed;bottom:0;left:0;right:0;background:#0d0c0a;border-top:1px solid #352916;display:flex;justify-content:space-around;padding:9px 2px calc(9px + env(safe-area-inset-bottom));z-index:4}
+nav button{background:none;border:0;color:#938d80;font-size:10px;display:flex;flex-direction:column;gap:4px;align-items:center;min-width:0;padding:0 2px}nav button.active{color:var(--gold)}nav b{font-size:20px}
+.progress{height:8px;background:#302a20;border-radius:9px;overflow:hidden;margin:9px 0}.progress i{display:block;width:40%;height:100%;background:var(--gold)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.item{padding:13px;background:#14120e;border:1px solid #2e2618;border-radius:12px;margin:10px 0}
+.modal{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;padding:22px;z-index:8}.modalbox{background:#15120d;border:1px solid #76551e;border-radius:18px;padding:23px;width:100%;max-width:380px;text-align:center}.x{float:right;background:none;color:#aaa;border:0;font-size:23px}
+</style></head><body>
+<header><div class="logo">◢ LUMORA</div><div class="gold" onclick="show('profile')">◉　⚙</div></header>
+<main id="app"></main>
+<nav>
+<button class="active" data-tab="library" onclick="show('library')"><b>⌂</b>Библиотека</button>
+<button data-tab="search" onclick="show('search')"><b>⌕</b>Поиск</button>
+<button data-tab="sources" onclick="show('sources')"><b>▣</b>Источники</button>
+<button data-tab="favs" onclick="show('favs')"><b>♡</b>Избранное</button>
+<button data-tab="profile" onclick="show('profile')"><b>♙</b>Профиль</button>
+</nav>
+<div class="modal" id="modal"><div class="modalbox" id="modalbox"></div></div>
+<script>
+const providers=[
+ {id:'youtube',name:'YouTube',detail:'Официальное встраивание доступно не для каждого видео.',status:'Встраивание зависит от видео'},
+ {id:'vk',name:'VK Видео',detail:'Для общего поиска и встроенного плеера нужен официальный доступ VK.',status:'Требуется API/SDK'},
+ {id:'rutube',name:'RUTUBE',detail:'Нужна официальная интеграция и разрешённый embed для конкретного ролика.',status:'Требуется проверка API'},
+ {id:'zona',name:'Zona',detail:'Публичный официальный API для такого подключения не подтверждён.',status:'Интеграция не подтверждена'},
+ {id:'other',name:'Другой источник',detail:'Можно добавить после проверки официального API/SDK.',status:'Ручная настройка'}
+];
+let selectedSources=JSON.parse(localStorage.sources||'["youtube"]');
+const movies=[
+ {name:'Интерстеллар',genre:'Фантастика · 2014',kind:'Фильм'},
+ {name:'Джон Уик',genre:'Боевик · 2014',kind:'Фильм'},
+ {name:'Во все тяжкие',genre:'Драма · 2008',kind:'Сериал'},
+ {name:'Начало',genre:'Фантастика · 2010',kind:'Фильм'},
+ {name:'Матрица',genre:'Фантастика · 1999',kind:'Фильм'},
+ {name:'Игра престолов',genre:'Фэнтези · 2011',kind:'Сериал'}
+];
+let library=JSON.parse(localStorage.lib||'[]'), favs=JSON.parse(localStorage.favs||'[]');
+let balance=Number(localStorage.bonus||0), used=JSON.parse(localStorage.used||'[]');
+function save(){localStorage.lib=JSON.stringify(library);localStorage.favs=JSON.stringify(favs);localStorage.bonus=balance;localStorage.used=JSON.stringify(used);localStorage.sources=JSON.stringify(selectedSources)}
+function tile(m,add=false){return `<div><div class="poster" onclick="${add?`add('${m.name}')`:`play('${m.name}')`}">${m.name}</div><div class="cardtitle">${m.name}</div>${add?`<button class="outline" style="width:100%;margin-top:7px" onclick="add('${m.name}')">＋ Добавить</button>`:''}</div>`}
+function show(tab){
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+ let a=document.getElementById('app');
+ if(tab==='library')a.innerHTML=`<div class="heading">Моя библиотека</div><div class="grid"><div class="add" onclick="show('search')">＋<small style="font-size:12px;color:#ddd">Добавить</small></div>${library.map(n=>tile(movies.find(m=>m.name===n)||{name:n})).join('')}</div><div class="section">Продолжить просмотр</div>${library.length?`<div class="item" onclick="play('${library[0]}')"><div class="row"><b>${library[0]}</b><span class="gold">▶</span></div><div class="sub">Продолжить с сохранённого места</div><div class="progress"><i></i></div></div>`:'<div class="sub">Здесь появятся фильмы и сериалы, которые вы добавите.</div>'}`;
+ if(tab==='search')a.innerHTML=`<div class="heading">Каталог</div><input id="q" placeholder="Поиск фильмов и сериалов..." oninput="filter()"><div class="row sub"><span>Фильмы</span><span>Сериалы</span><span>Все</span></div><div class="grid" id="results">${movies.map(m=>tile(m,true)).join('')}</div><button class="btn" style="margin:14px 0" onclick="directLink()">▶ Открыть видео по HTTPS-ссылке</button><div class="section">Источники видео</div>${providers.map(p=>`<div class="item"><div class="row"><b>${p.name}</b><span class="gold">${p.status}</span></div><div class="sub">${p.detail}</div></div>`).join('')}</div>`;
+ if(tab==='sources')a.innerHTML=`<div class="heading">Источники</div><p class="sub">Выберите платформы, в которых LUMORA будет искать доступный контент. Добавление источника не подключает его каталог автоматически.</p><button class="btn" onclick="sourcePicker()">＋ Добавить источник</button><div class="section">Мои источники</div>${selectedSources.length?selectedSources.map(id=>providerCard(providers.find(p=>p.id===id))).join(''):'<div class="item sub">Пока нет выбранных источников.</div>'}<div class="section">Важное</div><div class="item sub">Установленное на телефоне приложение не передаёт LUMORA доступ к своему каталогу или видеопотоку. Для поиска и воспроизведения внутри LUMORA нужны официальные API/SDK и разрешение платформы. Если источник не поддерживает встроенное воспроизведение, LUMORA не сможет запускать его видео внутри себя.</div>`;
+ if(tab==='favs')a.innerHTML=`<div class="heading">Избранное</div><div class="grid">${favs.map(n=>tile(movies.find(m=>m.name===n)||{name:n})).join('')}</div>${favs.length?'':'<div class="sub">Добавляйте фильмы в избранное со страницы фильма.</div>'}`;
+ if(tab==='profile')a.innerHTML=`<div class="heading">Профиль</div><div class="item"><div class="sub">Пользователь LUMORA</div><div class="section">Время просмотра</div><div class="row"><b>Ежедневный лимит</b><b class="gold">60 мин</b></div><div class="progress"><i style="width:100%"></i></div><div class="row"><span class="sub">Бонусный баланс</span><b class="gold">${balance} ч</b></div></div><div class="item" onclick="promo()"><span class="gold">◆</span>　Промокоды　 →</div><div class="item" onclick="alert('Демо-интерфейс: серверная история будет добавлена в следующем этапе.')">◷　История просмотра　 →</div><div class="item" onclick="show('sources')">▣　Источники и подключение　 →</div><div class="item"><div class="row"><b>Ежедневный лимит</b><span class="gold">60 минут</span></div><div class="sub">Бонусное время хранится отдельно. Серверная синхронизация нужна для защиты от смены даты и переустановки.</div></div><p class="sub">LUMORA · версия 1.1 sources prototype</p>`;
+}
+function providerCard(p){if(!p)return '';return `<div class="item"><div class="row"><b>${p.name}</b><button class="outline" onclick="removeSource('${p.id}')">Убрать</button></div><div class="gold" style="font-size:12px;margin:7px 0">${p.status}</div><div class="sub">${p.detail}</div></div>`}
+function sourcePicker(){let available=providers.filter(p=>!selectedSources.includes(p.id));document.getElementById('modalbox').innerHTML=`<button class="x" onclick="closeModal()">×</button><div class="gold" style="font-size:28px">＋</div><h2>Добавить источник</h2><p class="sub">Выберите сервис для списка источников LUMORA.</p>${available.length?available.map(p=>`<div class="item row"><div style="text-align:left"><b>${p.name}</b><div class="sub">${p.status}</div></div><button class="outline" onclick="addSource('${p.id}')">Добавить</button></div>`).join(''):'<p class="sub">Все доступные варианты уже добавлены.</p>'}<button class="btn" onclick="closeModal()">Готово</button>`;document.getElementById('modal').style.display='flex'}
+function addSource(id){if(providers.some(p=>p.id===id)&&!selectedSources.includes(id)){selectedSources.push(id);save()}closeModal();show('sources')}
+function removeSource(id){selectedSources=selectedSources.filter(x=>x!==id);save();show('sources')}
+function filter(){let q=document.getElementById('q').value.toLowerCase();document.getElementById('results').innerHTML=movies.filter(m=>m.name.toLowerCase().includes(q)).map(m=>tile(m,true)).join('')}
+function add(n){if(!library.includes(n)){library.push(n);save()}show('library')}
+function play(n){document.getElementById('modalbox').innerHTML=`<button class="x" onclick="closeModal()">×</button><div class="gold" style="font-size:30px">▶</div><h2>${n}</h2><p class="sub">Чтобы начать просмотр, добавьте прямую HTTPS-ссылку на видео, на которое у вас есть право доступа.</p><input id="videoUrl" placeholder="https://.../video.m3u8"><button class="btn" onclick="launchVideo('${n.replace(/'/g,"")}')">Запустить в LUMORA</button><p class="sub">Ссылки на страницы фильмов и закрытые потоки не являются прямыми видеоссылками.</p>`;document.getElementById('modal').style.display='flex'}
+function directLink(){play('Видео по ссылке')}
+function launchVideo(n){const u=document.getElementById('videoUrl').value.trim();if(!/^https:\/\//i.test(u)){alert('Введите прямую HTTPS-ссылку.');return}if(window.Lumora&&window.Lumora.playVideo){window.Lumora.playVideo(u,n);closeModal()}else{alert('Нативный плеер доступен в установленной Android-версии LUMORA.')}}
+function promo(){document.getElementById('modalbox').innerHTML=`<button class="x" onclick="closeModal()">×</button><div class="gold" style="font-size:32px">⌛</div><h2>Промокоды</h2><p class="sub">Каждый код добавляет 10 часов просмотра.</p><input id="code" placeholder="Введите промокод"><button class="btn" onclick="redeem()">Активировать</button><p class="sub" id="msg"></p>`;document.getElementById('modal').style.display='flex'}
+function redeem(){let c=document.getElementById('code').value.trim().toLowerCase(),valid=['bezlimit','new2027','promo67','rutyn67r','gtb1616'];let msg=document.getElementById('msg');if(!valid.includes(c)){msg.textContent='Промокод не найден.';return}if(used.includes(c)){msg.textContent='Этот промокод уже активирован.';return}used.push(c);balance+=10;save();msg.textContent='Промокод активирован: +10 часов.'}
+function closeModal(){document.getElementById('modal').style.display='none'}
+show('library');
+</script></body></html>
